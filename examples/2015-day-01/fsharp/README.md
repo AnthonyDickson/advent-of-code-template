@@ -37,7 +37,7 @@ The dev shell pins the .NET SDK, restores the dotnet tools from `.config/dotnet-
   just test
   ```
 
-- Build a Release binary (`src/bin/Release/net10.0/Aoc`):
+- Build a Release binary (`src/bin/Release/net11.0/Aoc`):
 
   ```shell
   just build

@@ -1,6 +1,6 @@
 pkgs: {
   packages = with pkgs; [
-    dotnet-sdk_10
+    dotnet-sdk_11
   ];
 
   # .NET tooling that does not go through the SDK wrapper on `PATH` (editor
@@ -9,7 +9,7 @@ pkgs: {
   # apphost expects `DOTNET_ROOT` to point at; the wrapper store path itself
   # has no `shared/Microsoft.NETCore.App`, so apphosts fail to launch against
   # it while the `dotnet` muxer keeps working.
-  env.DOTNET_ROOT = "${pkgs.dotnet-sdk_10}/share/dotnet";
+  env.DOTNET_ROOT = "${pkgs.dotnet-sdk_11}/share/dotnet";
 
   shellHook = ''
     echo "F# dev shell"
