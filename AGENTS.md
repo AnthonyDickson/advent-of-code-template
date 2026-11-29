@@ -120,7 +120,7 @@ just update-kotlin-lsp  # pin the Kotlin shell's language server to JetBrains' l
 - `nix flake update` moves every toolchain at once, so verify each language afterwards. Templates whose `test` recipe
   watches for changes never exit, so prefer `nix develop .#<lang> -c sh -c 'cd template/<lang> && timeout 60 just test'`
   or run the language's `build` recipe.
-- `nix/languages/` pins explicit version attributes (`go_1_27`, `zig_0_16`, `ghc912`, ...). Re-check it after a flake
+- `nix/languages/` pins explicit version attributes (`go_1_27`, `zig_0_17`, `ghc912`, ...). Re-check it after a flake
   update and bump any attribute that has a newer sibling; tools on unversioned attributes follow nixpkgs automatically.
   The prebuilt toolchains in `nix/packages/` do not move with nixpkgs at all.
 - `dprint config update` may rewrite a plugin entry as an npm specifier (`npm:@dprint/markdown@0.24.0`) even when the
