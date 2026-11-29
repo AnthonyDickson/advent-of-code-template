@@ -12,12 +12,19 @@ in
   # that JRE on kotlinc's PATH, so rebuild both on the same JDK as `java`.
   # Gradle follows JAVA_HOME below, and kotlin-lsp runs on the JetBrains
   # Runtime it bundles.
+  #
+  # kotlin-lsp's completion items insert nothing themselves: the text arrives
+  # when the editor runs the item's command (Kotlin/kotlin-lsp#105). Helix
+  # 25.07 never runs it, so the shell provides Helix master, which does, plus
+  # a fix that keeps it in insert mode afterwards; see the `helix` input in
+  # `flake.nix` for when to remove it.
   packages = with pkgs; [
     gradle_9
     jdk25
     (kotlin.override { jre = jdk25; })
     kotlin-lsp # lsp
     (ktfmt.override { jre_headless = jdk25; })
+    helix-master # editor
   ];
 
   # Gradle and its Kotlin toolchain take the JDK from here instead of

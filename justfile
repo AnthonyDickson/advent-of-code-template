@@ -42,7 +42,7 @@ results-fmt:
 results-update:
     uv --directory tools/results lock --upgrade
 
-# Move the nixpkgs and rust-overlay pins in flake.lock to their latest revisions.
+# Move the nixpkgs, rust-overlay and Helix pins in flake.lock to their latest revisions.
 update-flake:
     nix flake update
 

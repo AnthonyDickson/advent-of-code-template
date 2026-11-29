@@ -112,7 +112,7 @@ Two upgrade paths are not what they appear to be; check before "fixing" a versio
 The remaining pins live at the repository root and are updated from there:
 
 ```shell
-just update-flake       # move the nixpkgs and rust-overlay pins in flake.lock
+just update-flake       # move the nixpkgs, rust-overlay and Helix pins in flake.lock
 just update-dprint      # bump the plugins pinned in dprint.json
 just update-kotlin-lsp  # pin the Kotlin shell's language server to JetBrains' latest release
 ```
@@ -130,6 +130,14 @@ just update-kotlin-lsp  # pin the Kotlin shell's language server to JetBrains' l
   deleted, so `just update-kotlin-lsp` rewrites that file from the latest GitHub release; the shell hook warns once the
   pinned build is 25 days old. It is the only unfree package, allowed by name in `flake.nix`, and its bundled Kotlin
   analyser must support the Kotlin version the templates use, so bump the two together.
+- The Kotlin shell also provides Helix master as `hx`, from the `helix` flake input, because kotlin-lsp's completions
+  only insert text through a command that Helix releases up to 25.07 never run. The input is the
+  `fix/show-document-keep-mode` branch of the AnthonyDickson/helix fork: master plus one fix that keeps accepting a
+  kotlin-lsp completion in insert mode (AnthonyDickson/helix#1). A fork is not on helix.cachix.org, so entering the
+  shell after the pin moves compiles Helix for a few minutes. `just update-flake` follows that branch, which only moves
+  when it is rebased onto newer master. It is temporary: point the input back at `github:helix-editor/helix` once the
+  fix is upstream, and remove it and `helix-master` from `nix/languages/kotlin.nix` once a release includes both. The
+  input deliberately does not follow nixpkgs, keeping the nixpkgs and Rust pins that Helix's own CI tests.
 
 ## Formatting and style
 
