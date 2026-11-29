@@ -13,5 +13,6 @@ fun solvePartTwo(input: String): Long = 0
 fun main() {
     val input = Path("input.txt").readText()
 
-    listOf(::solvePartOne, ::solvePartTwo).map { solve -> solve(input) }.forEach(::println)
+    println(solvePartOne(input))
+    println(solvePartTwo(input))
 }
