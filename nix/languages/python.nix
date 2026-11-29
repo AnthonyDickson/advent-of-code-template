@@ -3,7 +3,7 @@ pkgs: {
   # this Python rather than downloading (or reusing a cached) interpreter of
   # its own. `ruff` and `pyright` are here for editors.
   packages = with pkgs; [
-    python314
+    python315
     pyright
     ruff
     uv
