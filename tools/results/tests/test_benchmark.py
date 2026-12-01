@@ -7,7 +7,7 @@ from aoc_results import benchmark
 
 
 def export(mean=0.0007904, memory=(2_322_432, 2_318_336)):
-    """A hyperfine ``--export-json`` document with one command's results."""
+    """A hyperfine 1 ``--export-json`` document with one command's results."""
     return json.dumps(
         {
             "results": [
@@ -24,6 +24,36 @@ def export(mean=0.0007904, memory=(2_322_432, 2_318_336)):
     )
 
 
+def export_v2(mean=0.0007904, memory=(2_322_432, 2_318_336), time_unit="second"):
+    """A hyperfine 2 (schema version 2) ``--export-json`` document, trimmed to what is read."""
+
+    def summary(values, unit):
+        return {
+            "unit": unit,
+            "count": len(values),
+            "mean": sum(values) / len(values),
+            "min": min(values),
+            "max": max(values),
+        }
+
+    return json.dumps(
+        {
+            "schema_version": 2,
+            "primary_metric": "time_wall_clock",
+            "results": [
+                {
+                    "command": "./target/release/aoc",
+                    "measurements": [],
+                    "summary": {
+                        "time_wall_clock": summary([mean] * len(memory), time_unit),
+                        "memory_peak_resident": summary([float(m) for m in memory], "byte"),
+                    },
+                }
+            ],
+        }
+    )
+
+
 needs_just = pytest.mark.skipif(shutil.which("just") is None, reason="just is required")
 
 
@@ -36,6 +66,16 @@ def test_parse_reads_the_mean_and_peak_ram():
 def test_parse_takes_the_largest_run_as_the_peak():
     result = benchmark.parse(export(memory=(1024, 4096, 2048)))
     assert result.peak_ram_kib == 4
+
+
+def test_parse_reads_a_hyperfine_2_export():
+    result = benchmark.parse(export_v2())
+    assert result.total_us == pytest.approx(790.4)
+    assert result.peak_ram_kib == 2268
+
+
+def test_a_hyperfine_2_export_takes_the_largest_run_as_the_peak():
+    assert benchmark.parse(export_v2(memory=(1024, 4096, 2048))).peak_ram_kib == 4
 
 
 @pytest.mark.parametrize(
@@ -59,6 +99,9 @@ def test_seconds_convert_to_microseconds(seconds, expected):
         json.dumps({"results": [{"memory_usage_byte": [1024]}]}),
         json.dumps({"results": [{"mean": 0.1}]}),
         json.dumps({"results": [{"mean": 0.1, "memory_usage_byte": []}]}),
+        json.dumps({"schema_version": 2, "results": [{"summary": {}}]}),
+        json.dumps({"schema_version": 2, "results": [{"mean": 0.1, "memory_usage_byte": [1]}]}),
+        export_v2(time_unit="millisecond"),
     ],
 )
 def test_an_unreadable_export_is_reported(document):

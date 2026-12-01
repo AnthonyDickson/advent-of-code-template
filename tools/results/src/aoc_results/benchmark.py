@@ -58,11 +58,23 @@ def run(directory: Path) -> Benchmark:
 
 
 def parse(export: str) -> Benchmark:
-    """Read the mean time and the peak resident set size out of a hyperfine JSON export."""
+    """Read the mean time and the peak resident set size out of a hyperfine JSON export.
+
+    hyperfine 2 (``schema_version`` 2) summarises every metric under ``summary`` in base units;
+    hyperfine 1 has no schema version and lists ``mean`` and per-run ``memory_usage_byte``. Both
+    report the peak as the largest maximum resident set size across the timed runs.
+    """
     try:
-        result = json.loads(export)["results"][0]
-        mean_seconds = float(result["mean"])
-        peak_bytes = max(int(usage) for usage in result["memory_usage_byte"])
+        document = json.loads(export)
+        result = document["results"][0]
+        if document.get("schema_version", 1) >= 2:
+            summary = result["summary"]
+            mean_seconds = _in_unit(summary["time_wall_clock"], "second")["mean"]
+            peak_bytes = _in_unit(summary["memory_peak_resident"], "byte")["max"]
+        else:
+            mean_seconds = result["mean"]
+            peak_bytes = max(int(usage) for usage in result["memory_usage_byte"])
+        mean_seconds, peak_bytes = float(mean_seconds), float(peak_bytes)
     except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as error:
         raise BenchmarkError(f"the hyperfine JSON export could not be read: {error!r}") from error
 
@@ -70,3 +82,10 @@ def parse(export: str) -> Benchmark:
         total_us=mean_seconds * MICROSECONDS_PER_SECOND,
         peak_ram_kib=round(peak_bytes / BYTES_PER_KIB),
     )
+
+
+def _in_unit(metric: dict, unit: str) -> dict:
+    """*metric*, after checking hyperfine summarised it in *unit*."""
+    if metric.get("unit") != unit:
+        raise ValueError(f"expected a metric in {unit}s, got {metric.get('unit')!r}")
+    return metric
