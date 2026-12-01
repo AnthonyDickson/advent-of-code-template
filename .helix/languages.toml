@@ -70,3 +70,17 @@ name = "typst"
 # bootstrapped day against that instead of against the folder they live in.
 # Each of those folders carries its own `main.typ`, which marks it as the root.
 roots = ["main.typ"]
+
+[[language]]
+name = "lean"
+# Helix starts `lean --server`, which only searches the toolchain's own library,
+# so `import Aoc` fails with "unknown module prefix". `lake serve` adds the
+# package's build output to the search path and builds imports on demand. Helix
+# also only knows `lakefile.lean` as a root, so without `lakefile.toml` it falls
+# back to the repository root, where Lake finds no package.
+roots = ["lakefile.toml", "lakefile.lean", "lean-toolchain"]
+language-servers = ["lake"]
+
+[language-server.lake]
+command = "lake"
+args = ["serve"]
