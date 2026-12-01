@@ -23,9 +23,14 @@ lottery-fmt:
 lottery-update:
     uv --directory tools/lottery lock --upgrade
 
-# Benchmark a solution and record its times and line count in RESULTS.md, then pad the table with dprint.
+# Benchmark a solution, store its times and line count in results.csv, and regenerate RESULTS.md.
 record folder *args:
     uv run --directory tools/results aoc-results {{quote(absolute_path(folder))}} {{args}}
+    dprint fmt
+
+# Regenerate RESULTS.md from results.csv without benchmarking anything.
+render-results:
+    uv run --directory tools/results aoc-results --render
     dprint fmt
 
 # Check the results recorder.

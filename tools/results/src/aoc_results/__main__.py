@@ -3,22 +3,32 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 from pathlib import Path
 
-from aoc_results import benchmark, lines, repository, table
+from aoc_results import benchmark, lines, repository, store, table
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="aoc-results",
-        description="Benchmark a solution and add its times and lines to the RESULTS.md table.",
+        description=(
+            f"Benchmark a solution, add its times and lines to {store.DATA_FILENAME}, "
+            f"and regenerate {table.RESULTS_FILENAME} from it."
+        ),
     )
     parser.add_argument(
         "folder",
         type=Path,
+        nargs="?",
         help="solution folder with input.txt and the template's justfile",
+    )
+    parser.add_argument(
+        "--render",
+        action="store_true",
+        help=f"only regenerate {table.RESULTS_FILENAME} from {store.DATA_FILENAME}",
     )
     parser.add_argument(
         "--repo", type=Path, default=None, help="repository root, instead of searching upwards"
@@ -27,7 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--file",
         type=Path,
         default=None,
-        help=f"markdown file to update (defaults to <repo>/{table.RESULTS_FILENAME})",
+        help=f"markdown file to generate (defaults to <repo>/{table.RESULTS_FILENAME})",
+    )
+    parser.add_argument(
+        "--data",
+        type=Path,
+        default=None,
+        help=f"results to update and render (defaults to <repo>/{store.DATA_FILENAME})",
     )
     parser.add_argument(
         "--language",
@@ -39,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--part",
-        choices=table.PARTS,
+        choices=store.PARTS,
         default="both",
         help="which part the row covers (defaults to both)",
     )
@@ -67,18 +83,38 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    arguments = build_parser().parse_args(argv)
+    parser = build_parser()
+    arguments = parser.parse_args(argv)
+    if arguments.folder is None and not arguments.render:
+        parser.error("a solution folder is required unless --render is given")
     try:
-        record(arguments)
+        if arguments.render:
+            render(arguments)
+        else:
+            record(arguments)
     except (
         benchmark.BenchmarkError,
         lines.LinesError,
         repository.RepositoryError,
+        store.StoreError,
         OSError,
     ) as problem:
         print(f"error: {problem}", file=sys.stderr)
         return 1
     return 0
+
+
+def render(arguments: argparse.Namespace) -> None:
+    repo = (arguments.repo or repository.discover()).expanduser().resolve()
+    data, destination = _paths(arguments, repo)
+    table.write(destination, store.load(data), repo)
+    print(f"rendered {data} to {destination}")
+
+
+def _paths(arguments: argparse.Namespace, repo: Path) -> tuple[Path, Path]:
+    data = (arguments.data or repo / store.DATA_FILENAME).expanduser().resolve()
+    destination = (arguments.file or repo / table.RESULTS_FILENAME).expanduser().resolve()
+    return data, destination
 
 
 def record(arguments: argparse.Namespace) -> None:
@@ -102,29 +138,29 @@ def record(arguments: argparse.Namespace) -> None:
         baseline_us = template.total_us if baseline_us is None else baseline_us
         baseline_ram_kib = template.peak_ram_kib if baseline_ram_kib is None else baseline_ram_kib
 
-    destination = (arguments.file or repo / table.RESULTS_FILENAME).expanduser().resolve()
-    row = table.Row(
-        language=language,
+    row = store.Record(
         day=day,
-        part=table.PART_LABELS[arguments.part],
+        part=arguments.part,
+        language=language,
+        folder=Path(os.path.relpath(solution, repo)).as_posix(),
         baseline_us=baseline_us,
         total_us=measured.total_us,
         baseline_ram_kib=baseline_ram_kib,
         peak_ram_kib=measured.peak_ram_kib,
         lines=lines.count(solution),
-        folder=table.relative_link(solution, destination),
     )
-    table.upsert(destination, row, icon_prefix=table.relative_icon_prefix(destination))
+    data, destination = _paths(arguments, repo)
+    table.write(destination, store.upsert(data, row), repo)
 
     print(
-        f"{row.day} ({row.part}) {row.language}: "
+        f"{table.day_label(row.day, row.part)} {row.language}: "
         f"{table.format_microseconds(row.total_us)} total, "
         f"{table.format_microseconds(row.solution_us)} solution, "
         f"{row.lines:,} lines, "
         f"{row.peak_ram_kib:,} KiB peak, "
         f"{row.solution_ram_kib:,} KiB solution"
     )
-    print(f"recorded in {destination}")
+    print(f"recorded in {data} and {destination}")
 
 
 def measure_baseline(repo: Path, language: str, input_path: Path) -> benchmark.Benchmark:

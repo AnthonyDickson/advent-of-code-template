@@ -1,10 +1,12 @@
 # Results recorder
 
-Benchmarks an Advent of Code solution with its own `just benchmark` recipe and records the numbers, and the application
-code's line count, in a `RESULTS.md` table.
+Benchmarks an Advent of Code solution with its own `just benchmark` recipe and stores the numbers, and the application
+code's line count, in `results.csv` at the repository root. `RESULTS.md` is then regenerated from that file, so the CSV
+is the source of truth: edit it rather than the markdown, which is overwritten on every run.
 
 ```shell
 just record 2026-day-05           # from the repository root
+just render-results               # regenerate RESULTS.md from results.csv, without benchmarking
 uv run aoc-results 2026-day-05    # from this directory
 uv run aoc-results --help
 ```
@@ -20,7 +22,15 @@ The recorder runs `just benchmark --export-json <file>`: every template's `bench
 `hyperfine`, and the mean time and the peak resident set size (the largest across the timed runs) are read from that
 JSON rather than from the terminal output.
 
-One row is written per day and part:
+`results.csv` holds one record per day and part, with the raw measurements and the solution folder relative to the
+repository root:
+
+```csv
+day,part,language,folder,baseline_us,total_us,baseline_ram_kib,peak_ram_kib,lines
+1,both,rust,2026-day-01,718.2,790.4,2000,2268,32
+```
+
+`RESULTS.md` rounds those numbers and adds the differences:
 
 | Day (Part)              | Language                              | Baseline Time | Total Time | Solution Time | Baseline RAM (KiB) | Peak RAM (KiB) | Solution RAM (KiB) | Lines |
 | :---------------------- | :------------------------------------ | ------------: | ---------: | ------------: | -----------------: | -------------: | -----------------: | ----: |
@@ -29,7 +39,7 @@ One row is written per day and part:
 The baseline is the untouched template benchmarked on the same input. The solution time and solution RAM are the
 measured time and peak RAM minus the baseline's, so they leave out start-up costs such as a runtime or JVM booting. Peak
 RAM is a high-water mark rather than a sum, so the solution RAM is an estimate of what the solution adds on top of the
-template, not an exact allocation count. Rows recorded before the RAM baseline existed leave its columns blank.
+template, not an exact allocation count.
 
 The day links to the solution folder, relative to the results file.
 
@@ -47,7 +57,9 @@ own number.
 | Flag                 | Meaning                                                              |
 | -------------------- | -------------------------------------------------------------------- |
 | `--repo PATH`        | Repository root, instead of searching upwards from the folder.       |
-| `--file PATH`        | Markdown file to update, instead of `<repo>/RESULTS.md`.             |
+| `--render`           | Only regenerate the markdown from the CSV; no folder is needed.      |
+| `--data PATH`        | Results to update and render, instead of `<repo>/results.csv`.       |
+| `--file PATH`        | Markdown file to generate, instead of `<repo>/RESULTS.md`.           |
 | `--language NAME`    | Template the folder was copied from, instead of detecting it.        |
 | `--day N`            | Puzzle day, instead of reading it from the folder name.              |
 | `--part {1,2,both}`  | Which part the row covers. Defaults to `both`.                       |

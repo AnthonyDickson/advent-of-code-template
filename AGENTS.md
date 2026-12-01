@@ -190,11 +190,13 @@ language, and this when you have already chosen one.
 
 `tools/results/` is the other self-contained uv project. It benchmarks one solution folder with that template's own
 `just benchmark` recipe and upserts the hyperfine mean and peak RSS (read from its `--export-json` output), and the
-application code's `tokei` line count into a `RESULTS.md` table, deriving the baseline by benchmarking the untouched
-template on the same input. It needs `just`, `tokei`, git, and `dprint`, so run it inside the language's dev shell.
+application code's `tokei` line count into `results.csv`, deriving the baseline by benchmarking the untouched template
+on the same input. The CSV is the source of truth: `RESULTS.md` is regenerated from it on every run, so edit the CSV,
+never the markdown. It needs `just`, `tokei`, git, and `dprint`, so run it inside the language's dev shell.
 
 ```shell
-just record 2026-day-05   # benchmark a solution and add it to RESULTS.md
+just record 2026-day-05   # benchmark a solution and add it to results.csv and RESULTS.md
+just render-results       # regenerate RESULTS.md from results.csv
 just results-test         # pytest
 just results-lint         # ruff check
 just results-fmt          # ruff format

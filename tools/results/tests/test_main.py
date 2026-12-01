@@ -1,6 +1,6 @@
 import pytest
 
-from aoc_results import benchmark, lines
+from aoc_results import benchmark, lines, store
 from aoc_results.__main__ import main
 
 
@@ -85,6 +85,7 @@ def test_a_failed_benchmark_is_reported(repo, solution, monkeypatch, capsys):
     assert exit_code == 1
     assert "error:" in capsys.readouterr().err
     assert not (repo / "RESULTS.md").exists()
+    assert not (repo / "results.csv").exists()
 
 
 def test_a_missing_folder_is_reported(repo, capsys):
@@ -133,3 +134,69 @@ def test_a_failed_line_count_is_reported(repo, solution, monkeypatch, capsys):
     assert exit_code == 1
     assert "error:" in capsys.readouterr().err
     assert not (repo / "RESULTS.md").exists()
+    assert not (repo / "results.csv").exists()
+
+
+def test_the_raw_measurements_are_stored_in_the_csv(repo, solution, monkeypatch):
+    monkeypatch.setattr(benchmark, "run", lambda directory: benchmark.Benchmark(790.4, 2268))
+
+    exit_code = main(
+        ["--repo", str(repo), "--baseline", "500", "--baseline-ram", "2000", str(solution)]
+    )
+
+    assert exit_code == 0
+    assert store.load(repo / "results.csv") == [
+        store.Record(
+            day=5,
+            part="both",
+            language="rust",
+            folder="2026-day-05",
+            baseline_us=500.0,
+            total_us=790.4,
+            baseline_ram_kib=2000,
+            peak_ram_kib=2268,
+            lines=1234,
+        )
+    ]
+
+
+def test_recording_regenerates_the_page_from_every_stored_record(repo, solution, monkeypatch):
+    store.save(
+        repo / "results.csv",
+        [store.Record(1, "both", "go", "2026-day-01", 100.0, 200.0, 10, 20, 12)],
+    )
+    (repo / "RESULTS.md").write_text("hand edits that will be replaced\n", encoding="utf-8")
+    monkeypatch.setattr(benchmark, "run", lambda directory: benchmark.Benchmark(790.0, 2268))
+
+    main(["--repo", str(repo), "--baseline", "500", "--baseline-ram", "2000", str(solution)])
+
+    document = (repo / "RESULTS.md").read_text(encoding="utf-8")
+    assert "hand edits" not in document
+    assert "| [1](2026-day-01) (Both) |" in document
+    assert "| [5](2026-day-05) (Both) |" in document
+
+
+def test_render_rebuilds_the_page_without_benchmarking(repo, monkeypatch, capsys):
+    store.save(
+        repo / "results.csv",
+        [store.Record(1, "both", "go", "2026-day-01", 100.0, 200.0, 10, 20, 12)],
+    )
+
+    def explode(directory):
+        raise AssertionError("--render must not benchmark anything")
+
+    monkeypatch.setattr(benchmark, "run", explode)
+
+    exit_code = main(["--repo", str(repo), "--render"])
+
+    assert exit_code == 0
+    assert "| [1](2026-day-01) (Both) |" in (repo / "RESULTS.md").read_text(encoding="utf-8")
+    assert "rendered" in capsys.readouterr().out
+
+
+def test_a_folder_is_required_unless_rendering(repo, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--repo", str(repo)])
+
+    assert exit_info.value.code == 2
+    assert "--render" in capsys.readouterr().err
