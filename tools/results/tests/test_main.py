@@ -47,7 +47,8 @@ def test_a_given_baseline_time_still_measures_the_baseline_ram(repo, solution, m
     assert exit_code == 0
     assert calls == [solution, repo / "template" / "rust"]
     document = (repo / "RESULTS.md").read_text(encoding="utf-8")
-    assert "| 500 µs | 5,000 µs | 4,500 µs | 4,000 | 9,000 | 5,000 |" in document
+    assert "| 4,500 µs | 5,000 | 1,234 |" in document  # solution time, RAM and lines
+    assert "| 500 µs | 5,000 µs | 4,000 | 9,000 |" in document  # the measurements
 
 
 def test_measures_the_template_baseline_on_the_input(repo, solution, monkeypatch):
@@ -69,7 +70,8 @@ def test_measures_the_template_baseline_on_the_input(repo, solution, monkeypatch
     document = (repo / "RESULTS.md").read_text(encoding="utf-8")
     assert "1,000 µs" in document  # baseline column
     assert "4,000 µs" in document  # solution time column
-    assert "| 4,000 | 9,000 | 5,000 |" in document  # baseline, peak and solution RAM
+    assert "| 4,000 µs | 5,000 | 1,234 |" in document  # solution time, RAM and lines
+    assert "| 4,000 | 9,000 |" in document  # baseline and peak RAM
 
 
 def test_a_failed_benchmark_is_reported(repo, solution, monkeypatch, capsys):

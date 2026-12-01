@@ -30,11 +30,17 @@ day,part,language,folder,baseline_us,total_us,baseline_ram_kib,peak_ram_kib,line
 1,both,rust,2026-day-01,718.2,790.4,2000,2268,32
 ```
 
-`RESULTS.md` rounds those numbers and adds the differences:
+`RESULTS.md` is generated in two tables. The first holds what you compare between days:
 
-| Day (Part)              | Language                              | Baseline Time | Total Time | Solution Time | Baseline RAM (KiB) | Peak RAM (KiB) | Solution RAM (KiB) | Lines |
-| :---------------------- | :------------------------------------ | ------------: | ---------: | ------------: | -----------------: | -------------: | -----------------: | ----: |
-| [1](2026-day-01) (Both) | ![Rust](tools/results/icons/rust.svg) |        718 µs |     790 µs |         72 µs |              2,000 |          2,268 |                268 |    32 |
+| Day (Part)              | Language                              | Solution Time | Solution RAM (KiB) | Lines |
+| :---------------------- | :------------------------------------ | ------------: | -----------------: | ----: |
+| [1](2026-day-01) (Both) | ![Rust](tools/results/icons/rust.svg) |         72 µs |                268 |    32 |
+
+The second, under a `Measurements` heading, holds the rounded numbers the first is derived from:
+
+| Day (Part)              | Language                              | Baseline Time | Total Time | Baseline RAM (KiB) | Peak RAM (KiB) |
+| :---------------------- | :------------------------------------ | ------------: | ---------: | -----------------: | -------------: |
+| [1](2026-day-01) (Both) | ![Rust](tools/results/icons/rust.svg) |        718 µs |     790 µs |              2,000 |          2,268 |
 
 The baseline is the untouched template benchmarked on the same input. The solution time and solution RAM are the
 measured time and peak RAM minus the baseline's, so they leave out start-up costs such as a runtime or JVM booting. Peak
