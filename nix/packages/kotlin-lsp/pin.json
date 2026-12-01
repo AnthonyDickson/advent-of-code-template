@@ -1,10 +1,10 @@
 {
-  "version": "271.2085.0",
-  "released": "2026-11-12",
-  "releasedEpoch": 1794498037,
+  "version": "271.3588.0",
+  "released": "2026-11-28",
+  "releasedEpoch": 1795874488,
   "hashes": {
-    "x86_64-linux": "sha256-45jnmQJ/QXSeoz+qV0cDB9E9QPkQlhhYx+MK29d4rgg=",
-    "aarch64-linux": "sha256-h3ruYSoX2rSBREZigqZBTsWKtCihC5fH4T7dm2s9yW4=",
-    "aarch64-darwin": "sha256-LSI4j1i+b036eo8YweIxhxFk3KzBbkB1WQKdcjKBa0o="
+    "x86_64-linux": "sha256-AjLPlZ/1nhOMfOLoZlAYykYiytEIjWOqcn5bT2znNxc=",
+    "aarch64-linux": "sha256-oxg1dUkE+2KGqXS7QV7b3pcaGfuBZG/UMWAfV88z/1I=",
+    "aarch64-darwin": "sha256-23LwK0pwk2Ez1m/751QLvtHaN0CrSCLcZoTt0E5RspY="
   }
 }

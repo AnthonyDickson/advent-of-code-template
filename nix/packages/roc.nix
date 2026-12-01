@@ -8,21 +8,21 @@
   fetchurl,
 }:
 let
-  stamp = "2026-09-19-d025939";
+  stamp = "2026-11-30-67e986d";
   version = "nightly-${stamp}";
   asset =
     {
       x86_64-linux = {
         platform = "linux_x86_64";
-        hash = "sha256-yo2KodhzjyeyyPMD398DQ9ij9ny+PYS0AvaHxkIcJfI=";
+        hash = "sha256-/384nAh1rZvqZlR/mANsKVP5gPZ+XsDUVhhKjRzfrSg=";
       };
       aarch64-linux = {
         platform = "linux_arm64";
-        hash = "sha256-d5HIgsN7q7Unh16XB0VY3KnqdABQaubNku6R3nUgMiM=";
+        hash = "sha256-gGB+3s+4EaaVOsfEDrzb08RvaehtRl6EYsqI2h33QTY=";
       };
       aarch64-darwin = {
         platform = "macos_apple_silicon";
-        hash = "sha256-NmuBgOedQ2fV3wsUYiTq/meP5EIPBUfUXrEfOL8mwNA=";
+        hash = "sha256-b5UBCXpw8R/4lAjj1OHg+oBImZefUo1TJGmHO9QdO84=";
       };
     }
     .${stdenvNoCC.hostPlatform.system};

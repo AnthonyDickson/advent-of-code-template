@@ -12,20 +12,20 @@
   autoPatchelfHook,
 }:
 let
-  version = "4.30.0";
+  version = "4.36.0";
   asset =
     {
       x86_64-linux = {
         platform = "linux";
-        hash = "sha256-Ta10FBwsEZyhqmJmVr6DuOFCOK+6lycf178es/CBsxk=";
+        hash = "sha256-K3qx7YuS0uar+vQTRII7UQBk28nAJgysc+tJarLepus=";
       };
       aarch64-linux = {
         platform = "linux_aarch64";
-        hash = "sha256-yZxvDt1EaVbUdYxZ1Dg+jmQR/2zHGgH5yqvl66RUEh0=";
+        hash = "sha256-NUcZmBUhke+AlBjOW/Yfj8XyCeXjvgW0i9xJSf2z5yY=";
       };
       aarch64-darwin = {
         platform = "darwin_aarch64";
-        hash = "sha256-By3KSjj7wNPO25b+qIbMJDtCTyvRYkdZYgC5qauT8PU=";
+        hash = "sha256-SaytqHSa0TQ+/xIko9JRCsYe1TNj03tec46MWH596r0=";
       };
     }
     .${stdenvNoCC.hostPlatform.system};
