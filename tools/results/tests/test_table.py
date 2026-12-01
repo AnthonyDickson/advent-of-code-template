@@ -60,11 +60,23 @@ def test_rows_read_the_solution_time_as_the_difference():
         part="Both",
         baseline_us=718.0,
         total_us=790.0,
+        baseline_ram_kib=2000,
         peak_ram_kib=2268,
         lines=57,
     )
     assert row.solution_us == pytest.approx(72.0)
-    assert row.cells() == ["1 (Both)", "Rust", "718 µs", "790 µs", "72 µs", "2,268", "57"]
+    assert row.solution_ram_kib == 268
+    assert row.cells() == [
+        "1 (Both)",
+        "Rust",
+        "718 µs",
+        "790 µs",
+        "72 µs",
+        "2,000",
+        "2,268",
+        "268",
+        "57",
+    ]
     assert row.cells("tools/results/icons")[1] == "![Rust](tools/results/icons/rust.svg)"
 
 
@@ -75,10 +87,25 @@ def test_a_total_below_the_baseline_never_goes_negative():
         part="Both",
         baseline_us=900.0,
         total_us=790.0,
+        baseline_ram_kib=2000,
         peak_ram_kib=2268,
         lines=57,
     )
     assert row.solution_us == 0.0
+
+
+def test_a_peak_below_the_baseline_ram_never_goes_negative():
+    row = table.Row(
+        language="rust",
+        day=1,
+        part="Both",
+        baseline_us=718.0,
+        total_us=790.0,
+        baseline_ram_kib=3000,
+        peak_ram_kib=2268,
+        lines=57,
+    )
+    assert row.solution_ram_kib == 0
 
 
 def test_upsert_creates_the_file_with_a_header_and_a_row(tmp_path):
@@ -88,11 +115,13 @@ def test_upsert_creates_the_file_with_a_header_and_a_row(tmp_path):
     document = path.read_text(encoding="utf-8")
     assert document.startswith("# Results\n")
     assert (
-        "| Day (Part) | Language | Baseline Time | Total Time | Solution Time | Peak RAM (KiB) | Lines |"
-        in document
-    )
-    assert "| :--- | :--- | ---: | ---: | ---: | ---: | ---: |" in document  # the alignment row
-    assert "| 1 (Both) | Rust | 718 µs | 790 µs | 72 µs | 2,268 | 57 |" in document
+        "| Day (Part) | Language | Baseline Time | Total Time | Solution Time "
+        "| Baseline RAM (KiB) | Peak RAM (KiB) | Solution RAM (KiB) | Lines |"
+    ) in document
+    assert (
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |" in document
+    )  # the alignment row
+    assert "| 1 (Both) | Rust | 718 µs | 790 µs | 72 µs | 2,000 | 2,268 | 268 | 57 |" in document
     assert "| 🦀 Rust" not in document
 
 
@@ -147,6 +176,22 @@ def test_upsert_keeps_a_hand_written_preamble_and_other_rows(tmp_path):
     assert "1 (Both)" in rows[0]
 
 
+def test_upsert_moves_rows_from_an_older_table_into_their_named_columns(tmp_path):
+    path = tmp_path / "RESULTS.md"
+    path.write_text(
+        "# Results\n\n"
+        "| Day (Part) | Language | Baseline Time | Total Time | Solution Time "
+        "| Peak RAM (KiB) | Lines |\n"
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: |\n"
+        "| 2 (1) | Go | 100 µs | 200 µs | 100 µs | 4,096 | 12 |\n",
+        encoding="utf-8",
+    )
+    table.upsert(path, _row(day=1, part="Both"))
+
+    rows = _rows(path)
+    assert rows[1] == "| 2 (1) | Go | 100 µs | 200 µs | 100 µs |  | 4,096 |  | 12 |"
+
+
 def _row(*, day: int, part: str, total_us: float = 790.0) -> table.Row:
     return table.Row(
         language="rust",
@@ -154,6 +199,7 @@ def _row(*, day: int, part: str, total_us: float = 790.0) -> table.Row:
         part=part,
         baseline_us=718.0,
         total_us=total_us,
+        baseline_ram_kib=2000,
         peak_ram_kib=2268,
         lines=57,
     )

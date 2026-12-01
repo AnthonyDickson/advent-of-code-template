@@ -48,7 +48,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=None,
         metavar="US",
-        help="baseline in microseconds, instead of benchmarking the template",
+        help="baseline time in microseconds, instead of benchmarking the template",
+    )
+    parser.add_argument(
+        "--baseline-ram",
+        type=int,
+        default=None,
+        metavar="KIB",
+        help="baseline peak RAM in KiB, instead of benchmarking the template",
     )
     parser.add_argument(
         "--input",
@@ -88,10 +95,12 @@ def record(arguments: argparse.Namespace) -> None:
     input_path = (arguments.input or solution / "input.txt").expanduser().resolve()
 
     measured = benchmark.run(solution)
-    if arguments.baseline is not None:
-        baseline_us = arguments.baseline
-    else:
-        baseline_us = measure_baseline(repo, language, input_path)
+    baseline_us, baseline_ram_kib = arguments.baseline, arguments.baseline_ram
+    if baseline_us is None or baseline_ram_kib is None:
+        # Each flag overrides only its own number; the template still supplies the other one.
+        template = measure_baseline(repo, language, input_path)
+        baseline_us = template.total_us if baseline_us is None else baseline_us
+        baseline_ram_kib = template.peak_ram_kib if baseline_ram_kib is None else baseline_ram_kib
 
     row = table.Row(
         language=language,
@@ -99,6 +108,7 @@ def record(arguments: argparse.Namespace) -> None:
         part=table.PART_LABELS[arguments.part],
         baseline_us=baseline_us,
         total_us=measured.total_us,
+        baseline_ram_kib=baseline_ram_kib,
         peak_ram_kib=measured.peak_ram_kib,
         lines=lines.count(solution),
     )
@@ -110,12 +120,13 @@ def record(arguments: argparse.Namespace) -> None:
         f"{table.format_microseconds(row.total_us)} total, "
         f"{table.format_microseconds(row.solution_us)} solution, "
         f"{row.lines:,} lines, "
-        f"{row.peak_ram_kib:,} KiB peak"
+        f"{row.peak_ram_kib:,} KiB peak, "
+        f"{row.solution_ram_kib:,} KiB solution"
     )
     print(f"recorded in {destination}")
 
 
-def measure_baseline(repo: Path, language: str, input_path: Path) -> float:
+def measure_baseline(repo: Path, language: str, input_path: Path) -> benchmark.Benchmark:
     """Benchmark the untouched template on the same input, to subtract start-up and parsing."""
     template = repo / repository.TEMPLATE_DIRNAME / language
     if not template.is_dir():
@@ -124,7 +135,8 @@ def measure_baseline(repo: Path, language: str, input_path: Path) -> float:
         )
     if not input_path.is_file():
         raise repository.RepositoryError(
-            f"{input_path} does not exist; save the puzzle input or pass --baseline"
+            f"{input_path} does not exist; "
+            "save the puzzle input or pass --baseline and --baseline-ram"
         )
 
     # The template is a runnable dev project and its own `.gitignore` covers the input and any
@@ -132,7 +144,7 @@ def measure_baseline(repo: Path, language: str, input_path: Path) -> float:
     saved_input = template / "input.txt"
     shutil.copyfile(input_path, saved_input)
     try:
-        return benchmark.run(template).total_us
+        return benchmark.run(template)
     finally:
         saved_input.unlink(missing_ok=True)
 
