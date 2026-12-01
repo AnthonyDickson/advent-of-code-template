@@ -15,7 +15,6 @@ fmt:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./aoc {{args}}
-    time -v ./aoc
 
 clean:
     rm -rf .scala-build aoc

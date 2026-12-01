@@ -21,7 +21,6 @@ update:
 
 benchmark *args: build
     hyperfine --time-unit microsecond --warmup 3 -N ./{{ binary }} {{args}}
-    time -v ./{{ binary }}
 
 fmt:
     go fmt ./...

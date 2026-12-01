@@ -21,7 +21,6 @@ update:
 
 benchmark *args: build
     hyperfine --warmup 3 -N "sh ./build/erlang-shipment/entrypoint.sh run" {{args}}
-    time -v sh ./build/erlang-shipment/entrypoint.sh run
 
 clean:
     rm -rf build

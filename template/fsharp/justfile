@@ -25,7 +25,6 @@ update:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./src/bin/Release/net11.0/Aoc {{args}}
-    time -v ./src/bin/Release/net11.0/Aoc
 
 clean:
     rm -rf src/bin src/obj tests/bin tests/obj

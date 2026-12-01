@@ -18,7 +18,6 @@ update:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./aoc {{args}}
-    time -v ./aoc
 
 fmt:
     mix format

@@ -22,7 +22,6 @@ fmt:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./main {{args}}
-    time -v ./main
 
 clean:
     rm -f main

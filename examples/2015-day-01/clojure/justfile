@@ -21,7 +21,6 @@ lint:
 
 benchmark *args: build
     hyperfine --warmup 3 -N "java {{java-options}} -jar target/aoc.jar" {{args}}
-    time -v java {{java-options}} -jar target/aoc.jar
 
 clean:
     rm -rf target .cpcache

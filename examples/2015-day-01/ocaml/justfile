@@ -21,7 +21,6 @@ fmt:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./_build/default/bin/main.exe {{args}}
-    time -v ./_build/default/bin/main.exe
 
 clean:
     dune clean

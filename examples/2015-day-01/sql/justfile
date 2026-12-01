@@ -15,4 +15,3 @@ build:
 
 benchmark *args:
     hyperfine --warmup 3 -N "duckdb -batch -bail -no-init -noheader -list -f main.sql" {{args}}
-    time -v duckdb -batch -bail -no-init -noheader -list -f main.sql

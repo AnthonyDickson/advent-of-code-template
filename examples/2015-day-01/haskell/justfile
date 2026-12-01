@@ -18,7 +18,6 @@ outdated:
 
 benchmark *args: build
     hyperfine --warmup 3 -N "`cabal list-bin aoc`" {{args}}
-    time -v "`cabal list-bin aoc`"
 
 clean:
     cabal clean

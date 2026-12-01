@@ -25,7 +25,6 @@ lint:
 # measures the whole solution without a `just` process or a second compile.
 benchmark *args:
     hyperfine --warmup 3 -N "typst eval --in main.typ 'query(<part-one>).first().value'" {{args}}
-    time -v typst eval --in main.typ 'query(<part-one>).first().value'
 
 clean:
     rm -f main.pdf

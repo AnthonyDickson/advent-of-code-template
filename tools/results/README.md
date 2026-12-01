@@ -11,8 +11,8 @@ uv run aoc-results 2026-day-05    # from this directory
 uv run aoc-results --help
 ```
 
-Run it inside the language's dev shell: `just benchmark` needs that language's toolchain, `hyperfine`, and GNU `time`,
-and the line count needs `tokei`.
+Run it inside the language's dev shell: `just benchmark` needs that language's toolchain and `hyperfine`, and the line
+count needs `tokei`.
 
 ```shell
 nix develop .#rust -c just record 2026-day-05

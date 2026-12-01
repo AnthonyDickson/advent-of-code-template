@@ -51,9 +51,10 @@ project, whether the solution is 32- or 64-bit. The template is the source of tr
 Two recipe behaviours are not obvious from a single file and matter when running a recipe unattended:
 
 - Some recipes never exit on purpose (watch mode). Check a recipe body for `-w`/`--watch` before running it.
-- `benchmark` recipes use `hyperfine` plus GNU `time -v` for peak RAM, and usually depend on `build` having produced a
-  release binary. Both tools come from the Nix dev shell. Every `benchmark` recipe takes `*args` and passes them on to
-  `hyperfine`, which is how the results recorder asks for `--export-json`; keep that in any new or changed recipe.
+- `benchmark` recipes run `hyperfine` alone, which reports the mean time and each run's peak RAM, and usually depend on
+  `build` having produced a release binary. `hyperfine` comes from the Nix dev shell. Every `benchmark` recipe takes
+  `*args` and passes them on to `hyperfine`, which is how the results recorder asks for `--export-json`; keep that in
+  any new or changed recipe.
 
 ## Adding a language
 

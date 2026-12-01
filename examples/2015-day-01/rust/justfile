@@ -24,7 +24,6 @@ update:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./target/release/aoc {{args}}
-    time -v ./target/release/aoc
 
 clean:
     cargo clean

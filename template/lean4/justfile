@@ -12,7 +12,6 @@ build:
 
 benchmark *args: build
     hyperfine --warmup 3 -N .lake/build/bin/aoc {{args}}
-    time -v .lake/build/bin/aoc
 
 clean:
     rm -rf .lake

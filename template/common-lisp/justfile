@@ -16,7 +16,6 @@ build:
 
 benchmark *args: build
     hyperfine --warmup 3 -N ./aoc {{args}}
-    time -v ./aoc
 
 clean:
     rm -f ./aoc
