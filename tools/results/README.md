@@ -22,14 +22,16 @@ JSON rather than from the terminal output.
 
 One row is written per day and part:
 
-| Day (Part) | Language                              | Baseline Time | Total Time | Solution Time | Baseline RAM (KiB) | Peak RAM (KiB) | Solution RAM (KiB) | Lines |
-| :--------- | :------------------------------------ | ------------: | ---------: | ------------: | -----------------: | -------------: | -----------------: | ----: |
-| 1 (Both)   | ![Rust](tools/results/icons/rust.svg) |        718 µs |     790 µs |         72 µs |              2,000 |          2,268 |                268 |    32 |
+| Day (Part)              | Language                              | Baseline Time | Total Time | Solution Time | Baseline RAM (KiB) | Peak RAM (KiB) | Solution RAM (KiB) | Lines |
+| :---------------------- | :------------------------------------ | ------------: | ---------: | ------------: | -----------------: | -------------: | -----------------: | ----: |
+| [1](2026-day-01) (Both) | ![Rust](tools/results/icons/rust.svg) |        718 µs |     790 µs |         72 µs |              2,000 |          2,268 |                268 |    32 |
 
 The baseline is the untouched template benchmarked on the same input. The solution time and solution RAM are the
 measured time and peak RAM minus the baseline's, so they leave out start-up costs such as a runtime or JVM booting. Peak
 RAM is a high-water mark rather than a sum, so the solution RAM is an estimate of what the solution adds on top of the
 template, not an exact allocation count. Rows recorded before the RAM baseline existed leave its columns blank.
+
+The day links to the solution folder, relative to the results file.
 
 `Lines` is the code `tokei` counts in the solution folder with test files, build recipes, and project metadata left out.
 Files in a language `tokei` cannot read, such as Shakespeare's `.spl` plays, contribute nothing.

@@ -19,7 +19,7 @@ def test_records_a_row_with_a_given_baseline(repo, solution, monkeypatch, capsys
 
     assert exit_code == 0
     document = (repo / "RESULTS.md").read_text(encoding="utf-8")
-    assert "| 5 (Both)" in document
+    assert "| [5](2026-day-05) (Both)" in document
     assert "![Rust]" in document
     assert "rust.svg)" in document
     assert "500 µs" in document
@@ -115,7 +115,7 @@ def test_each_part_gets_its_own_label(repo, solution, monkeypatch, part, label):
     )
 
     assert exit_code == 0
-    assert f"7 ({label})" in (repo / "RESULTS.md").read_text(encoding="utf-8")
+    assert f"[7](2026-day-05) ({label})" in (repo / "RESULTS.md").read_text(encoding="utf-8")
 
 
 def test_a_failed_line_count_is_reported(repo, solution, monkeypatch, capsys):

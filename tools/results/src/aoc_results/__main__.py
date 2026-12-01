@@ -102,6 +102,7 @@ def record(arguments: argparse.Namespace) -> None:
         baseline_us = template.total_us if baseline_us is None else baseline_us
         baseline_ram_kib = template.peak_ram_kib if baseline_ram_kib is None else baseline_ram_kib
 
+    destination = (arguments.file or repo / table.RESULTS_FILENAME).expanduser().resolve()
     row = table.Row(
         language=language,
         day=day,
@@ -111,8 +112,8 @@ def record(arguments: argparse.Namespace) -> None:
         baseline_ram_kib=baseline_ram_kib,
         peak_ram_kib=measured.peak_ram_kib,
         lines=lines.count(solution),
+        folder=table.relative_link(solution, destination),
     )
-    destination = (arguments.file or repo / table.RESULTS_FILENAME).expanduser().resolve()
     table.upsert(destination, row, icon_prefix=table.relative_icon_prefix(destination))
 
     print(

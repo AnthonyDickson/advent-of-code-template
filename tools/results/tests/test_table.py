@@ -80,6 +80,27 @@ def test_rows_read_the_solution_time_as_the_difference():
     assert row.cells("tools/results/icons")[1] == "![Rust](tools/results/icons/rust.svg)"
 
 
+def test_the_day_links_to_the_solution_folder_when_given_one():
+    row = table.Row(
+        language="rust",
+        day=5,
+        part="Both",
+        baseline_us=718.0,
+        total_us=790.0,
+        baseline_ram_kib=2000,
+        peak_ram_kib=2268,
+        lines=57,
+        folder="2026-day-05",
+    )
+    assert row.cells()[0] == "[5](2026-day-05) (Both)"
+
+
+def test_the_folder_link_is_relative_to_the_results_file(tmp_path):
+    path = tmp_path / "docs" / "RESULTS.md"
+    assert table.relative_link(tmp_path / "2026-day-05", path) == "../2026-day-05"
+    assert table.relative_link(tmp_path / "docs" / "day-05", path) == "day-05"
+
+
 def test_a_total_below_the_baseline_never_goes_negative():
     row = table.Row(
         language="rust",
@@ -157,6 +178,18 @@ def test_upsert_sorts_by_day_then_part(tmp_path):
     ]
 
 
+def test_upsert_matches_linked_and_unlinked_days(tmp_path):
+    path = tmp_path / "RESULTS.md"
+    table.upsert(path, _row(day=12, part="Both"))
+    table.upsert(path, _row(day=3, part="Both", folder="2026-day-03"))
+    table.upsert(path, _row(day=12, part="Both", total_us=5000.0, folder="2026-day-12"))
+
+    assert [row.split("|")[1].strip() for row in _rows(path)] == [
+        "[3](2026-day-03) (Both)",
+        "[12](2026-day-12) (Both)",
+    ]
+
+
 def test_upsert_keeps_a_hand_written_preamble_and_other_rows(tmp_path):
     path = tmp_path / "RESULTS.md"
     path.write_text(
@@ -192,7 +225,7 @@ def test_upsert_moves_rows_from_an_older_table_into_their_named_columns(tmp_path
     assert rows[1] == "| 2 (1) | Go | 100 µs | 200 µs | 100 µs |  | 4,096 |  | 12 |"
 
 
-def _row(*, day: int, part: str, total_us: float = 790.0) -> table.Row:
+def _row(*, day: int, part: str, total_us: float = 790.0, folder: str | None = None) -> table.Row:
     return table.Row(
         language="rust",
         day=day,
@@ -202,6 +235,7 @@ def _row(*, day: int, part: str, total_us: float = 790.0) -> table.Row:
         baseline_ram_kib=2000,
         peak_ram_kib=2268,
         lines=57,
+        folder=folder,
     )
 
 

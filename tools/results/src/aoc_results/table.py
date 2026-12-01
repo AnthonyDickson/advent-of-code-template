@@ -25,7 +25,8 @@ PARTS = ("1", "2", "both")
 PART_LABELS = {"1": "1", "2": "2", "both": "Both"}
 PART_ORDER = {"1": 0, "2": 1, "Both": 2}
 
-DAY_CELL = re.compile(r"^(?P<day>\d+)\s*\((?P<part>[^)]+)\)$")
+# A day cell is `5 (Both)`, or `[5](2026-day-05) (Both)` once the day links to its folder.
+DAY_CELL = re.compile(r"^\[?(?P<day>\d+)(?:\]\([^)]*\))?\s*\((?P<part>[^)]+)\)$")
 ALIGNMENT_CELL = re.compile(r":?-{2,}:?")
 
 DEFAULT_PREAMBLE = (
@@ -105,6 +106,8 @@ class Row:
     baseline_ram_kib: int
     peak_ram_kib: int
     lines: int
+    folder: str | None = None
+    """The solution folder as a link target from the results file, or ``None`` for no link."""
 
     @property
     def solution_us(self) -> float:
@@ -116,7 +119,7 @@ class Row:
 
     def cells(self, icon_prefix: str | None = None) -> list[str]:
         return [
-            f"{self.day} ({self.part})",
+            day_label(self.day, self.part, self.folder),
             language_label(self.language, icon_prefix),
             format_microseconds(self.baseline_us),
             format_microseconds(self.total_us),
@@ -126,6 +129,17 @@ class Row:
             f"{self.solution_ram_kib:,}",
             f"{self.lines:,}",
         ]
+
+
+def day_label(day: int, part: str, folder: str | None = None) -> str:
+    """The day and part, with the day linking to the solution folder when one is given."""
+    number = str(day) if folder is None else f"[{day}]({folder})"
+    return f"{number} ({part})"
+
+
+def relative_link(target: Path, path: Path) -> str:
+    """*target* as a link from the markdown file at *path*."""
+    return Path(os.path.relpath(target, path.parent)).as_posix()
 
 
 def language_label(language: str, icon_prefix: str | None = None) -> str:
@@ -139,7 +153,7 @@ def language_label(language: str, icon_prefix: str | None = None) -> str:
 
 def relative_icon_prefix(path: Path) -> str:
     """The icon directory as a link target from the markdown file at *path*."""
-    return Path(os.path.relpath(ICON_DIR, path.parent)).as_posix()
+    return relative_link(ICON_DIR, path)
 
 
 def format_microseconds(value: float) -> str:
