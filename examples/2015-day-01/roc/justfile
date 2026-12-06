@@ -1,9 +1,9 @@
 default:
     @just --list
 
-# Run the `expect` tests in the solution module.
+# Run the `expect` tests in `tests.roc`.
 test:
-    roc test src/Aoc.roc
+    roc test tests.roc
 
 # Compile and run the CLI, printing both answers one per line.
 run:

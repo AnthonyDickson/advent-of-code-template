@@ -6,23 +6,19 @@ Aoc :: {}.{
 
 	solve_part_two : Str -> I64
 	solve_part_two = |input| {
-		walk = input
-			.to_utf8()
-			.fold_until(
-				{ floor: 0, position: 0, basement: 0 },
-				|state, byte| {
-					floor = move(state.floor, byte)
-					position = state.position + 1
+		var $floor = 0
+		var $position = 0
 
-					if floor == -1 {
-						Break({ floor, position, basement: position })
-					} else {
-						Continue({ floor, position, basement: state.basement })
-					}
-				},
-			)
+		for byte in input.to_utf8() {
+			$floor = move($floor, byte)
+			$position = $position + 1
 
-		walk.basement
+			if $floor == -1 {
+				return $position
+			}
+		}
+
+		0
 	}
 
 	move : I64, U8 -> I64
@@ -31,9 +27,4 @@ Aoc :: {}.{
 		')' => floor - 1
 		_ => floor
 	}
-
-	expect solve_part_one("(())") == 0
-	expect solve_part_one("())") == -1
-	expect solve_part_two(")") == 1
-	expect solve_part_two("()())") == 5
 }

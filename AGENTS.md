@@ -124,6 +124,8 @@ just update-kotlin-lsp  # pin the Kotlin shell's language server to JetBrains' l
 - `nix/languages/` pins explicit version attributes (`go_1_27`, `zig_0_17`, `ghc912`, ...). Re-check it after a flake
   update and bump any attribute that has a newer sibling; tools on unversioned attributes follow nixpkgs automatically.
   The prebuilt toolchains in `nix/packages/` do not move with nixpkgs at all.
+- The Roc shell provides its own `hx`, nixpkgs' Helix with the community tree-sitter-roc grammar added to its runtime
+  (`nix/packages/helix-roc.nix`). Helix follows nixpkgs, but the grammar is pinned to a commit and moves only by hand.
 - `dprint config update` may rewrite a plugin entry as an npm specifier (`npm:@dprint/markdown@0.24.0`) even when the
   version itself is unchanged.
 - The Kotlin shell's `kotlin-lsp` is a proprietary JetBrains binary pinned in `nix/packages/kotlin-lsp/pin.json`, so
@@ -148,6 +150,10 @@ just update-kotlin-lsp  # pin the Kotlin shell's language server to JetBrains' l
 - Code style is enforced by each template's own formatter config and `fmt` recipe rather than by a rule here, so check
   the language folder before reformatting anything. Some formatters also read a repo-local config (for example the F#
   template's `.editorconfig` is what `fantomas` follows).
+- **Roc** changed its syntax with the 0.1.0 compiler rewrite, so most Roc in training data is outdated: no `\x ->`
+  lambdas, `List.walk`, `Task`, or `camelCase` names. Write Roc from the template's "Code Style" section and the 0.1.0
+  [tutorial](https://www.roc-lang.org/tutorial/) and [examples](https://www.roc-lang.org/examples/) it links, not from
+  memory, and confirm with `just check` and `just test`, since the compiler is the final word on what is valid.
 
 ## Commits and pull requests
 

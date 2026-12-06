@@ -1,16 +1,20 @@
 app [main!] {
-	cli: platform "https://github.com/roc-lang/basic-cli/releases/download/0.22.2/9zUBxb1LtXYVc4eR4hAtd1WQDwBYDhM6HQdZz1UFCm2m.tar.zst",
-	roc: "nightly-2026-11-30-67e986d",
+	cli: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
+	roc: "0.1.0",
 }
 
-import cli.OsStr
 import cli.Path
 import cli.Stdout
 import src/Aoc
 
 main! = |_args| {
-	input = Path.read_utf8!(Path.from_os_str(OsStr.from_str("input.txt")))?
+	input_path : Path
+	input_path = "input.txt"
+
+	input = input_path.read_utf8!()?
 
 	Stdout.line!(Aoc.solve_part_one(input).to_str())?
-	Stdout.line!(Aoc.solve_part_two(input).to_str())
+	Stdout.line!(Aoc.solve_part_two(input).to_str())?
+
+	Ok({})
 }

@@ -8,7 +8,4 @@ Aoc :: {}.{
 	solve_part_two = |_input| {
 		0
 	}
-
-	expect solve_part_one("test input") == 0
-	expect solve_part_two("other input") == 0
 }

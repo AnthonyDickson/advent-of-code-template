@@ -84,3 +84,29 @@ language-servers = ["lake"]
 [language-server.lake]
 command = "lake"
 args = ["serve"]
+
+[[language]]
+name = "roc"
+# Helix knows nothing about Roc, so the whole language is declared here. The
+# grammar and its queries come from the Roc dev shell, which adds them to
+# Helix's runtime path through HELIX_RUNTIME; outside that shell the language
+# is recognised but has no highlighting. `main.roc` marks a template, example
+# or day folder, so the language server checks it against its own platform.
+scope = "source.roc"
+injection-regex = "roc"
+file-types = ["roc"]
+roots = ["main.roc"]
+comment-token = "#"
+indent = { tab-width = 4, unit = "\t" }
+language-servers = ["roc"]
+formatter = { command = "roc", args = ["fmt", "--stdin"] }
+
+[language.auto-pairs]
+'(' = ')'
+'{' = '}'
+'[' = ']'
+'"' = '"'
+
+[language-server.roc]
+command = "roc"
+args = ["experimental-lsp"]

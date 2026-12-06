@@ -150,7 +150,7 @@ GUIDES: dict[str, Guide] = {
         part_two="solve_part_two",
         notes=(
             "Roc module names are capitalised, which is why the solution file is `src/Aoc.roc`.",
-            "Tests are the `expect` statements in `src/Aoc.roc`; `roc test` runs them without downloading the platform.",
+            "Tests are the `expect` statements in `tests.roc`, next to `main.roc`; `roc test` runs them without downloading the platform.",
             "Roc keeps going after it reports an error and may still run the program, so `just check` is the way to see type errors on their own.",
             "The first `just run`, `just check` or `just build` downloads the `basic-cli` platform and caches it, so it needs network.",
         ),
