@@ -1,7 +1,7 @@
 import Parse
 
 ## Parser combinators: parsers as values, built up with `keep`, `skip`,
-## `or_else` and friends, then run with `run` or `Parse.lines`.
+## `or_else` and friends, then run with `run` or `lines`.
 ##
 ## A `Parser(a)` wraps a direct-style `Parse.Parser(a)`, so `from_direct` and
 ## `to_direct` convert between the two styles and the primitives here reuse
@@ -14,8 +14,8 @@ Combinator := {}.{
 
 		## Run `parser` on `str` from the start. It need not consume all of it:
 		## follow it with `skip(eof)` for that.
-		run : Parser(a), Str -> Try((Parse.Pos, a), Parse.Error)
-		run = |Parser(parser), str| parser(str.to_utf8(), 0)
+		run : Str, Parser(a) -> Try((Parse.Pos, a), Parse.Error)
+		run = |str, Parser(parser)| Parse.run(str, parser)
 
 		## Wrap a direct-style parser from `Parse`.
 		from_direct : Parse.Parser(a) -> Parser(a)
@@ -25,6 +25,39 @@ Combinator := {}.{
 		to_direct : Parser(a) -> Parse.Parser(a)
 		to_direct = |Parser(parser)| parser
 
+		## Parse each line of `str` (trimmed, lines separated by `\n`) with
+		## `line_parser`, which must stop at the end of its line. Stops at the
+		## first line that fails, with the same message as `Parse.lines`.
+		##
+		## Unlike `Parse.lines`, this parses the input in place instead of
+		## slicing out each line first, which is faster, but `line_parser` sees
+		## the rest of the input: a parser that consumes `\n` (for example
+		## `skip_while1(|char| char != ',')`) runs on into the next line, and `eof`
+		## only matches at the end of the last line.
+		lines : Str, Parser(a) -> Try(List(a), [ParseError(Str)])
+		lines = |str, Parser(line_parser)| {
+			(first, input) = Parse.trimmed(str)
+			len = input.len()
+			var $values = List.with_capacity(Parse.count_lines(input, first))
+			var $start = first
+			var $index = 0
+
+			while $start < len {
+				match line_parser(input, $start) {
+					Ok((end, value)) if end == len or Parse.at(input, end) == '\n' => {
+						$values = $values.append(value)
+						$start = end + 1
+						$index = $index + 1
+					}
+
+					Ok((end, _)) => return Err(ParseError(Parse.line_error(input, $start, $index, end)))
+					Err(NoMatch(pos)) => return Err(ParseError(Parse.line_error(input, $start, $index, pos)))
+				}
+			}
+
+			Ok($values)
+		}
+
 		# ======================================================================#
 		# Primitives
 		# ======================================================================#
@@ -33,66 +66,66 @@ Combinator := {}.{
 		succeed : a -> Parser(a)
 		succeed = |value| Parser(|_input, pos| Ok((pos, value)))
 
-		## One or more bytes matching `predicate`.
-		satisfies : (U8 -> Bool) -> Parser(List(U8))
-		satisfies = |predicate| Parser(
+		## Wrap a direct-style matcher as a parser that produces `{}`.
+		matcher : Parse.Matcher -> Parser({})
+		matcher = |match_fn| Parser(
 			|input, start| {
-				end = Parse.take_while1(input, start, predicate)?
-				Ok((end, input.sublist({ start, len: end - start })))
-			},
-		)
-
-		## Skip one or more bytes matching `predicate`.
-		munch : (U8 -> Bool) -> Parser({})
-		munch = |predicate| Parser(
-			|input, start| {
-				end = Parse.take_while1(input, start, predicate)?
+				end = match_fn(input, start)?
 				Ok((end, {}))
 			},
 		)
 
-		## Exactly the byte `char`.
-		parse_ch : U8 -> Parser({})
-		parse_ch = |char| Parser(
-			|input, start| {
-				end = Parse.byte(input, start, char)?
-				Ok((end, {}))
-			},
-		)
+		## Exactly the byte `expected`.
+		byte : U8 -> Parser({})
+		byte = |expected| Parser.matcher(|input, start| Parse.byte(input, start, expected))
 
 		## Exactly the bytes of `str`, failing at the first byte that differs.
-		parse_str : Str -> Parser({})
-		parse_str = |str| {
+		string : Str -> Parser({})
+		string = |str| {
 			literal = str.to_utf8()
 
-			Parser(
-				|input, start| {
-					end = Parse.lit(input, start, literal)?
-					Ok((end, {}))
-				},
-			)
+			Parser.matcher(|input, start| Parse.string(input, start, literal))
 		}
+
+		## One or more spaces (`' '` only, not tabs or newlines).
+		spaces1 : Parser({})
+		spaces1 = Parser.matcher(Parse.spaces1)
+
+		## Succeed only at the end of the input.
+		eof : Parser({})
+		eof = Parser.matcher(Parse.eof)
+
+		## Skip zero or more bytes matching `predicate`. Never fails.
+		skip_while : (U8 -> Bool) -> Parser({})
+		skip_while = |predicate| Parser(|input, start| Ok((Parse.skip_while(input, start, predicate), {})))
+
+		## Skip one or more bytes matching `predicate`.
+		skip_while1 : (U8 -> Bool) -> Parser({})
+		skip_while1 = |predicate| Parser.matcher(|input, start| Parse.skip_while1(input, start, predicate))
+
+		## One or more bytes matching `predicate`.
+		take_while1 : (U8 -> Bool) -> Parser(List(U8))
+		take_while1 = |predicate| Parser(|input, start| Parse.take_while1(input, start, predicate))
+
+		## One or more bytes matching `predicate`, as a `Str`.
+		str_while1 : (U8 -> Bool) -> Parser(Str)
+		str_while1 = |predicate| Parser(|input, start| Parse.str_while1(input, start, predicate))
+
+		## One or more lowercase ASCII letters, as a `Str`.
+		lowercase : Parser(Str)
+		lowercase = Parser(Parse.lowercase)
 
 		## One or more uppercase ASCII letters, as a `Str`.
 		uppercase : Parser(Str)
 		uppercase = Parser(Parse.uppercase)
 
 		## One or more decimal digits, as an `I64`. Crashes on overflow.
-		parse_number : Parser(I64)
-		parse_number = Parser(Parse.unsigned)
+		unsigned : Parser(I64)
+		unsigned = Parser(Parse.unsigned)
 
 		## An optionally signed (`+` or `-`) decimal number, as an `I64`.
-		parse_signed : Parser(I64)
-		parse_signed = Parser(Parse.signed)
-
-		## Succeed only at the end of the input.
-		eof : Parser({})
-		eof = Parser(
-			|input, pos| {
-				end = Parse.end_of_input(input, pos)?
-				Ok((end, {}))
-			},
-		)
+		signed : Parser(I64)
+		signed = Parser(Parse.signed)
 
 		# ======================================================================#
 		# Combinators
@@ -117,19 +150,40 @@ Combinator := {}.{
 			},
 		)
 
+		# `keep`, `skip` and `drop` are written out rather than as `both` and
+		# `map`: going through the intermediate tuple made a whole parse take
+		# about a third longer.
+
 		## Run `parser_fn`, then `parser_arg`, and apply the first's function to
 		## the second's result. Start a chain with `succeed` and a curried
 		## constructor, and supply one argument per `keep`.
 		keep : Parser(a -> b), Parser(a) -> Parser(b)
-		keep = |parser_fn, parser_arg| parser_fn.both(parser_arg).map(|(f, arg)| f(arg))
+		keep = |Parser(parser_fn), Parser(parser_arg)| Parser(
+			|input, start| {
+				(middle, f) = parser_fn(input, start)?
+				(end, arg) = parser_arg(input, middle)?
+				Ok((end, f(arg)))
+			},
+		)
 
 		## Run both parsers in sequence and keep the first result.
 		skip : Parser(a), Parser(b) -> Parser(a)
-		skip = |parser1, parser2| parser1.both(parser2).map(|(value1, _value2)| value1)
+		skip = |Parser(parser1), Parser(parser2)| Parser(
+			|input, start| {
+				(middle, value1) = parser1(input, start)?
+				(end, _) = parser2(input, middle)?
+				Ok((end, value1))
+			},
+		)
 
 		## Run both parsers in sequence and keep the second result.
 		drop : Parser(a), Parser(b) -> Parser(b)
-		drop = |parser1, parser2| parser1.both(parser2).map(|(_value1, value2)| value2)
+		drop = |Parser(parser1), Parser(parser2)| Parser(
+			|input, start| {
+				(middle, _) = parser1(input, start)?
+				parser2(input, middle)
+			},
+		)
 
 		## Try `parser1`, and `parser2` only if `parser1` failed without consuming
 		## anything. A failure further in is committed and returned as is.
@@ -164,8 +218,8 @@ Combinator := {}.{
 		## One or more `item`s separated by `separator`. Stops before a separator
 		## that is not followed by an item, so a trailing separator is left
 		## unconsumed; follow with `skip(eof)` to reject leftover input.
-		sep_by_1 : Parser(a), Parser(b) -> Parser(List(a))
-		sep_by_1 = |Parser(item), Parser(separator)| Parser(
+		sep_by1 : Parser(a), Parser(b) -> Parser(List(a))
+		sep_by1 = |Parser(item), Parser(separator)| Parser(
 			|input, start| {
 				(first_end, first) = item(input, start)?
 				var $pos = first_end

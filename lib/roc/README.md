@@ -3,10 +3,10 @@
 Parsing helpers for puzzle input, as a Roc package with two styles that share one convention:
 
 - `Parse`, direct-style parsers: plain functions of the input bytes and a start position, composed by calling them in
-  sequence with `?`. There is no parser type and nothing is built per step. On one puzzle input, a parser in this style
-  was about 4x faster than a combinator version of the same grammar.
-- `Combinator`, parser combinators: a `Parser(a)` value built up with `keep`, `skip`, `or_else` and friends, for when
-  readability matters more than speed. Each `Parser(a)` wraps a `Parse`-style function, so the two styles mix freely.
+  sequence with `?`. There is no parser type and nothing is built per step.
+- `Combinator`, parser combinators: a `Parser(a)` value built up with `keep`, `skip`, `or_else` and friends. Each
+  `Parser(a)` wraps a `Parse`-style function, so the two styles mix freely, and run with `Parser.lines` a combinator
+  grammar is about as fast as the same grammar written directly (see [Performance](#performance)).
 
 ## Getting Started
 
@@ -19,13 +19,46 @@ nix develop .#roc
 ## Layout
 
 - `package/main.roc` - the package header, exposing the `Parse` and `Combinator` modules.
-- `package/Parse.roc` - the primitives (`at`, `take_while`, `take_while1`, `byte`, `lit`, `spaces1`, `end_of_input`),
-  the value parsers (`str_while1`, `uppercase`, `unsigned`, `signed`), the `sep_by1` combinator, and the `lines` runner
-  with `format_error`.
-- `package/Combinator.roc` - the `Parser(a)` type: `run`, `from_direct` and `to_direct`; the primitives `succeed`,
-  `satisfies`, `munch`, `parse_ch`, `parse_str`, `uppercase`, `parse_number`, `parse_signed`, and `eof`; and the
-  combinators `map`, `both`, `keep`, `skip`, `drop`, `or_else`, `attempt`, `optional`, and `sep_by_1`.
+- `package/Parse.roc` - the direct-style parsers, `run` and `lines`, and the byte predicates (`is_lower`, `is_upper`,
+  `is_digit`, `is_space`).
+- `package/Combinator.roc` - the `Parser(a)` type with the same parsers and runners, the combinators, and `from_direct`,
+  `to_direct` and `matcher` to convert between the styles.
 - `tests.roc` - the `expect` tests, including the same small grammar written in both styles.
+
+## Naming
+
+The two styles share their names, so switching between them only changes how a parser is called. A direct-style parser
+takes the combinator's arguments after `(input, pos)`: `Parser.byte(',')` is `Parse.byte(input, pos, ',')`. The names
+follow Parsec and nom (`sep_by1`, `take_while1`, `eof`), with Elm's `keep` and `skip` for sequencing.
+
+| Combinator               | Direct style                     | Matches                                            |
+| ------------------------ | -------------------------------- | -------------------------------------------------- |
+| `byte(b)`                | `byte(input, pos, b)`            | exactly the byte `b`                               |
+| `string("is")`           | `string(input, pos, lit_is)`     | exactly those bytes                                |
+| `spaces1`                | `spaces1(input, pos)`            | one or more `' '`                                  |
+| `eof`                    | `eof(input, pos)`                | the end of the input                               |
+| `skip_while(p)`          | `skip_while(input, pos, p)`      | zero or more bytes matching `p`, never fails       |
+| `skip_while1(p)`         | `skip_while1(input, pos, p)`     | one or more bytes matching `p`                     |
+| `take_while1(p)`         | `take_while1(input, pos, p)`     | the same, producing the bytes                      |
+| `str_while1(p)`          | `str_while1(input, pos, p)`      | the same, producing a `Str`                        |
+| `lowercase`, `uppercase` | `lowercase(input, pos)`, ...     | one or more ASCII letters of that case, as a `Str` |
+| `unsigned`, `signed`     | `unsigned(input, pos)`, ...      | a decimal `I64`, `signed` with an optional sign    |
+| `item.sep_by1(sep)`      | `sep_by1(input, pos, item, sep)` | one or more `item`s separated by `sep`             |
+| `run(str, parser)`       | `run(str, parser)`               | runs `parser` from the start of `str`              |
+| `lines(str, parser)`     | `lines(str, parser)`             | runs `parser` on each line of `str`                |
+
+The `skip_` parsers only match, and the `take_` parsers produce what they matched. Two differences remain, both for
+speed:
+
+- The direct-style `string` takes bytes rather than a `Str`. Convert the literal once, outside the parser, as in
+  `lit_is = "is".to_utf8()`: Roc stores a short `Str` inline, so converting it on every call allocates, and doing so
+  made a whole parse about 25% slower. The combinator `string` converts its `Str` once, when the parser is built.
+- `Parser.lines` parses the input in place, and `Parse.lines` gives each line to the parser on its own (see
+  [Combinators](#combinators)).
+
+Only the combinators have `succeed`, `map`, `both`, `keep`, `skip`, `drop` (keep the second result), `or_else`,
+`attempt` (Parsec's `try`) and `optional`. In direct style these are `?` and `match`. Only direct style has `at`, to
+look at the next byte.
 
 ## Conventions
 
@@ -96,24 +129,57 @@ The same grammar with `Combinator`. Start a chain with `succeed` and a curried c
 ```roc
 import parse.Combinator exposing [Parser]
 
-spaces = Parser.munch(|char| char == ' ')
-
 assignment =
 	Parser.succeed(|name| |values| (name, values))
 		.keep(Parser.uppercase)
-		.skip(spaces)
-		.skip(Parser.parse_ch('='))
-		.skip(spaces)
-		.keep(Parser.parse_signed.sep_by_1(Parser.parse_ch(',')))
+		.skip(Parser.spaces1)
+		.skip(Parser.byte('='))
+		.skip(Parser.spaces1)
+		.keep(Parser.signed.sep_by1(Parser.byte(',')))
 
-parsed = Parse.lines(input, assignment.to_direct())
+parsed = Parser.lines(input, assignment)
 ```
 
 `or_else` tries its second parser only when the first failed without consuming anything, so a mid-line syntax error is
 reported where it happened instead of being hidden by a later alternative. Wrap a parser in `attempt` to make a partial
-match backtrackable. `optional` falls back to its default under the same rule. `sep_by_1` stops before a separator that
+match backtrackable. `optional` falls back to its default under the same rule. `sep_by1` stops before a separator that
 is not followed by an item, so follow a parser with `skip(eof)` when it must consume everything; `Parse.lines` already
 checks that each line is consumed.
+
+`Parser.lines` checks the same things and reports errors the same way as `Parse.lines`, but parses the input in place,
+so the line parser sees the rest of the input after its line. A parser that can consume `\n` (such as
+`skip_while1(|char| char != ',')`) runs on into the next line, and `eof` only matches at the end of the last line. Use
+`Parse.lines(input, parser.to_direct())` to give each line to the parser on its own instead.
+
+## Performance
+
+Measured on a 2.2 MB puzzle input (one input repeated 100 times), in CPU cycles over a baseline that only reads the
+input, at 4.7 GHz:
+
+| Version                                           | Cycles per byte | Throughput |
+| ------------------------------------------------- | --------------: | ---------: |
+| `Parse.lines`, before                             |              21 |   220 MB/s |
+| `Combinator` with `Parse.lines`, before           |              27 |   175 MB/s |
+| `Parse.lines`                                     |            10.7 |   440 MB/s |
+| `Combinator` with `Parser.lines`                  |            10.1 |   467 MB/s |
+| Direct style parsed in place (not in the package) |             9.0 |   520 MB/s |
+
+Wall-clock times are lower, at about 240 MB/s for both styles (median of 200 runs), because they include the page faults
+for the result list.
+
+What made the difference, largest first:
+
+- The runners never split the input. `split_on('\n')` builds a list of every line before parsing any, and cost more than
+  the parsing itself. `Parse.lines` slices out one line at a time, and `Parser.lines` does not slice at all.
+- The runners size the result list from a count of the lines. Growing it as it goes touches about twice the memory.
+- `keep`, `skip` and `drop` are written out rather than built from `both` and `map`. The extra tuple made a parse take
+  about a third longer.
+
+What did not help: compiling a grammar into bytecode for a small VM was about 25% slower than the closures. Roc
+specialises each closure at build time, so the combinators already compile to straight-line code, and a runtime
+"compile" step can only turn them back into data to interpret. `map2`/`map3` instead of curried `keep` made no
+measurable difference, and building names with `Str.from_utf8` or by slicing the input `Str` instead of
+`Str.from_utf8_lossy` was slower.
 
 ## Useful Commands
 

@@ -30,8 +30,8 @@ Parse :: [].{
 	at = |input, pos| input.get(pos) ?? 0
 
 	## Skip zero or more bytes matching `predicate`. Never fails.
-	take_while : Bytes, Pos, (U8 -> Bool) -> Pos
-	take_while = |input, start, predicate| {
+	skip_while : Bytes, Pos, (U8 -> Bool) -> Pos
+	skip_while = |input, start, predicate| {
 		var $pos = start
 
 		while $pos < input.len() {
@@ -46,9 +46,9 @@ Parse :: [].{
 	}
 
 	## Skip one or more bytes matching `predicate`.
-	take_while1 : Bytes, Pos, (U8 -> Bool) -> Try(Pos, Error)
-	take_while1 = |input, start, predicate| {
-		end = Parse.take_while(input, start, predicate)
+	skip_while1 : Bytes, Pos, (U8 -> Bool) -> Try(Pos, Error)
+	skip_while1 = |input, start, predicate| {
+		end = Parse.skip_while(input, start, predicate)
 
 		if (end > start) Ok(end) else Err(NoMatch(start))
 	}
@@ -63,9 +63,12 @@ Parse :: [].{
 		}
 	}
 
-	## Match exactly the bytes of `literal`, failing at the first byte that differs.
-	lit : Bytes, Pos, Bytes -> Try(Pos, Error)
-	lit = |input, start, literal| {
+	## Match exactly the bytes of `literal`, failing at the first byte that
+	## differs. Convert the literal once, outside the parser, as in
+	## `lit_is = "is".to_utf8()`: Roc stores a short `Str` inline, so converting
+	## it on every call allocates.
+	string : Bytes, Pos, Bytes -> Try(Pos, Error)
+	string = |input, start, literal| {
 		var $i = 0
 
 		while $i < literal.len() {
@@ -83,27 +86,35 @@ Parse :: [].{
 
 	## Skip one or more spaces (`' '` only, not tabs or newlines).
 	spaces1 : Matcher
-	spaces1 = |input, start| Parse.take_while1(input, start, |char| char == ' ')
+	spaces1 = |input, start| Parse.skip_while1(input, start, |char| char == ' ')
 
 	## Succeed only at the end of the input.
-	end_of_input : Matcher
-	end_of_input = |input, pos| if (pos == input.len()) Ok(pos) else Err(NoMatch(pos))
+	eof : Matcher
+	eof = |input, pos| if (pos == input.len()) Ok(pos) else Err(NoMatch(pos))
 
 	# ==========================================================================#
 	# Values
 	# ==========================================================================#
 
+	## One or more bytes matching `predicate`.
+	take_while1 : Bytes, Pos, (U8 -> Bool) -> Try((Pos, Bytes), Error)
+	take_while1 = |input, start, predicate| {
+		end = Parse.skip_while1(input, start, predicate)?
+
+		Ok((end, input.sublist({ start, len: end - start })))
+	}
+
 	## One or more bytes matching `predicate`, as a `Str`.
 	str_while1 : Bytes, Pos, (U8 -> Bool) -> Try((Pos, Str), Error)
 	str_while1 = |input, start, predicate| {
-		end = Parse.take_while1(input, start, predicate)?
+		end = Parse.skip_while1(input, start, predicate)?
 
 		Ok((end, Str.from_utf8_lossy(input.sublist({ start, len: end - start }))))
 	}
 
 	## One or more lowercase ASCII letters, as a `Str`.
 	lowercase : Parser(Str)
-	lowercase = |input, start| Parse.str_while1(input, start, Parse.is_upper)
+	lowercase = |input, start| Parse.str_while1(input, start, Parse.is_lower)
 
 	## One or more uppercase ASCII letters, as a `Str`.
 	uppercase : Parser(Str)
@@ -182,29 +193,92 @@ Parse :: [].{
 	# Running
 	# ==========================================================================#
 
+	## Run `parser` on `str` from the start. It need not consume all of it:
+	## follow it with `eof` for that.
+	run : Str, Parser(a) -> Try((Pos, a), Error)
+	run = |str, parser| parser(str.to_utf8(), 0)
+
 	## Parse each line of `str` (trimmed, split on `\n`) with `line_parser`,
 	## which must consume the whole line. Stops at the first line that fails,
 	## with a message showing that line and a caret under the failing byte.
+	##
+	## Each line is passed as its own slice of the input, so `line_parser` sees
+	## only that line and `eof` matches at its end.
 	lines : Str, Parser(a) -> Try(List(a), [ParseError(Str)])
 	lines = |str, line_parser| {
-		var $values = []
+		(first, input) = Parse.trimmed(str)
+		var $values = List.with_capacity(Parse.count_lines(input, first))
+		var $start = first
+		var $index = 0
 
-		for (index, line) in str.trim().to_utf8().split_on('\n').iter().with_index() {
-			result = match line_parser(line, 0) {
-				Ok((end, value)) => if (end == line.len()) Ok(value) else Err(NoMatch(end))
-				Err(error) => Err(error)
-			}
+		# Slicing each line as it is reached, instead of `split_on('\n')` up
+		# front, avoids building a list of every line before parsing any.
+		while $start < input.len() {
+			end = Parse.skip_while(input, $start, |char| char != '\n')
+			line = input.sublist({ start: $start, len: end - $start })
 
-			match result {
-				Ok(value) => {
+			match line_parser(line, 0) {
+				Ok((stop, value)) if stop == line.len() => {
 					$values = $values.append(value)
 				}
 
-				Err(NoMatch(pos)) => return Err(ParseError(Parse.format_error(line, index, pos)))
+				Ok((stop, _)) => return Err(ParseError(Parse.format_error(line, $index, stop)))
+				Err(NoMatch(pos)) => return Err(ParseError(Parse.format_error(line, $index, pos)))
 			}
+
+			$start = end + 1
+			$index = $index + 1
 		}
 
 		Ok($values)
+	}
+
+	## The bytes of `str` with trailing whitespace dropped, and the position of
+	## the first byte that is not leading whitespace: `str.trim()` without
+	## copying the input.
+	trimmed : Str -> (Pos, Bytes)
+	trimmed = |str| {
+		bytes = str.to_utf8()
+		first = Parse.skip_while(bytes, 0, Parse.is_space)
+		var $len = bytes.len()
+
+		while $len > first and Parse.is_space(Parse.at(bytes, $len - 1)) {
+			$len = $len - 1
+		}
+
+		(first, bytes.sublist({ start: 0, len: $len }))
+	}
+
+	## How many lines `lines` will parse from `first` on, so it can size its
+	## result list once: growing the list as it goes touches about twice the
+	## memory, and on a large input the page faults cost as much as parsing.
+	count_lines : Bytes, Pos -> U64
+	count_lines = |input, first| {
+		var $count = if (first < input.len()) 1 else 0
+		var $pos = first
+
+		while $pos < input.len() {
+			if Parse.at(input, $pos) == '\n' {
+				$count = $count + 1
+			}
+
+			$pos = $pos + 1
+		}
+
+		$count
+	}
+
+	is_space : U8 -> Bool
+	is_space = |char| char == ' ' or char == '\n' or char == '\r' or char == '\t'
+
+	## The error for a failure at `pos` in the line starting at `line_start`,
+	## when `input` is the whole input rather than one line.
+	line_error : Bytes, Pos, U64, Pos -> Str
+	line_error = |input, line_start, index, pos| {
+		line_end = Parse.skip_while(input, line_start, |char| char != '\n')
+		line = input.sublist({ start: line_start, len: line_end - line_start })
+
+		Parse.format_error(line, index, pos - line_start)
 	}
 
 	## Show `line` with a caret under position `pos`. `index` and `pos` are
