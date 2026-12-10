@@ -1,0 +1,13 @@
+default:
+    @just --list
+
+# Run the `expect` tests in `tests.roc`.
+test:
+    roc test tests.roc
+
+# Type-check the package without running anything.
+check:
+    roc check package/main.roc
+
+fmt:
+    roc fmt .

@@ -13,3 +13,4 @@ nix develop .#fsharp -c sh -c 'cd lib/fsharp && just test'
 ```
 
 - [`fsharp/`](./fsharp/README.md) - a small parser combinator library for parsing puzzle input.
+- [`roc/`](./roc/README.md) - direct-style parsers and parser combinators for puzzle input, as a Roc package.
