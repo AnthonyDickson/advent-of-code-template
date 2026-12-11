@@ -11,3 +11,16 @@ check:
 
 fmt:
     roc fmt .
+
+# Download and generate the benchmark inputs into `bench/corpora/`.
+corpora:
+    bench/corpora.sh
+
+# Build the benchmark app with optimisations.
+build-bench:
+    cd bench && roc build --opt=speed --output=bench main.roc
+
+# Time both styles on every corpus; `--only <grammar>` picks one, and other
+# arguments go to hyperfine.
+benchmark *args: corpora build-bench
+    bench/run.sh {{args}}

@@ -1,0 +1,3 @@
+# The benchmark app and its downloaded and generated inputs.
+bench/bench
+bench/corpora/

@@ -73,9 +73,9 @@ Two recipe behaviours are not obvious from a single file and matter when running
 
 A library is a helper shared across days, so it follows the same rules as a template minus the puzzle contract: a
 self-contained `lib/<lang>/` with source, tests, `justfile`, `README.md`, and language config, built in the language's
-existing dev shell. It has no `run` or `benchmark` recipe, and nothing enumerates the set of libraries, so adding one
-means adding the folder and nothing else. Keep it independent of `template/` and `examples/`: nothing in either
-references a library, and a library must not import from them.
+existing dev shell. It has no `run` recipe, and nothing enumerates the set of libraries, so adding one means adding the
+folder and nothing else. Keep it independent of `template/` and `examples/`: nothing in either references a library, and
+a library must not import from them.
 
 ## Dev environment (Nix)
 
