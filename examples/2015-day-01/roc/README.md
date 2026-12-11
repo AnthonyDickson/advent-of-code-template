@@ -103,10 +103,9 @@ ignored.
 
 ## Upgrading Roc
 
-The compiler version is pinned in two places that have to move together:
-
-- the `version` in the shared [nix/packages/roc.nix](../../../nix/packages/roc.nix), and
-- the `roc:` entry in the `app` header of `main.roc`.
+The compiler is nixpkgs' `roc`, added in the shared [nix/languages/roc.nix](../../../nix/languages/roc.nix), so it moves
+with the repository's nixpkgs pin. After `just update-flake`, check `roc version` in the dev shell and keep the `roc:`
+entry in the `app` header of `main.roc` in step with it.
 
 A newer compiler can also need a newer [basic-cli](https://github.com/roc-lang/basic-cli/releases) release, whose notes
 name the oldest Roc it supports.

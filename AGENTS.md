@@ -82,8 +82,8 @@ a library must not import from them.
 A single top-level [`flake.nix`](./flake.nix) defines every dev environment; there are no per-language flakes. Each
 language's shell is a file in `nix/languages/`, where its toolchain is pinned to an explicit version, and
 `nix/devshells.nix` adds the `common` tooling (task runner, markdown formatter, benchmark helpers, line counter, git) to
-every shell. Toolchains packaged from prebuilt releases (Lean 4, Roc, and the Kotlin language server) live in
-`nix/packages/`, each pinning its own version.
+every shell. Toolchains packaged from prebuilt releases (Lean 4 and the Kotlin language server) live in `nix/packages/`,
+each pinning its own version.
 
 ```shell
 nix develop .#rust -c fish   # pick a language; omit -c to use $SHELL
